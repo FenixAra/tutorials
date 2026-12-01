@@ -1,0 +1,111 @@
+# shorty: the parts every environment shares (dev, test, CI).
+# Dev extras are in compose.override.yaml, which Compose loads automatically.
+name: shorty
+
+x-db-env: &db-env
+  DATABASE_URL: postgres://shorty:${POSTGRES_PASSWORD:-shorty}@postgres:5432/shorty?sslmode=disable
+
+services:
+  postgres:
+    image: postgres:${POSTGRES_TAG:-18-alpine}
+    environment:
+      POSTGRES_USER: shorty
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shorty}
+      POSTGRES_DB: shorty
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U shorty -d shorty"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    build: .
+    image: ${SHORTY_IMAGE:-shorty:dev}
+    command: ["/shorty", "migrate", "up"]
+    environment:
+      <<: *db-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: .
+    image: ${SHORTY_IMAGE:-shorty:dev}
+    env_file:
+      - path: ./api.env
+        required: false
+    environment:
+      <<: *db-env
+      REDIS_URL: redis://redis:6379/0
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # ---- optional services, off unless their profile is enabled ----
+
+  seed:
+    profiles: [seed]
+    image: postgres:${POSTGRES_TAG:-18-alpine}
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/seed/seed.sql"]
+    environment:
+      PGHOST: postgres
+      PGUSER: shorty
+      PGPASSWORD: ${POSTGRES_PASSWORD:-shorty}
+      PGDATABASE: shorty
+    volumes:
+      - ./seed:/seed:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  psql:
+    profiles: [tools]
+    image: postgres:${POSTGRES_TAG:-18-alpine}
+    entrypoint: ["psql"]
+    environment:
+      PGHOST: postgres
+      PGUSER: shorty
+      PGPASSWORD: ${POSTGRES_PASSWORD:-shorty}
+      PGDATABASE: shorty
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  tests:
+    profiles: [test]
+    image: golang:1.27.4-alpine
+    working_dir: /src
+    command: ["go", "test", "-count=1", "./..."]
+    environment:
+      SHORTY_TEST_DATABASE_URL: postgres://shorty:${POSTGRES_PASSWORD:-shorty}@postgres:5432/shorty?sslmode=disable
+      GOFLAGS: -buildvcs=false
+    volumes:
+      - ./:/src:ro
+      - gomod:/go/pkg/mod
+      - gocache:/root/.cache/go-build
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  gomod:
+  gocache:

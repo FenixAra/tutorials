@@ -1,0 +1,37 @@
+# Plain HTTP only redirects to HTTPS.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: shorty-redirect
+spec:
+  parentRefs:
+    - name: web
+      sectionName: http
+  hostnames:
+    - sho.example.com
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            port: 443
+            statusCode: 301
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: shorty
+spec:
+  parentRefs:
+    - name: web
+      sectionName: https
+  hostnames:
+    - sho.example.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: shorty
+          port: 80

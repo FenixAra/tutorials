@@ -1,0 +1,12 @@
+stages: [check]
+
+fmt-validate:
+  stage: check
+  image:
+    name: hashicorp/terraform:1.17.1
+    entrypoint: [""]
+  script:
+    - cd deploy/terraform
+    - terraform fmt -check -recursive
+    - terraform init -backend=false -input=false
+    - terraform validate

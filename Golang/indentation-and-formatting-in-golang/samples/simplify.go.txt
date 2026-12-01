@@ -1,0 +1,14 @@
+package main
+
+import "fmt"
+
+type Point struct{ X, Y int }
+
+func main() {
+	pts := []Point{Point{1, 2}, Point{3, 4}}
+	for i, _ := range pts {
+		fmt.Println(i, pts[i])
+	}
+	nums := []int{10, 20, 30}
+	fmt.Println(nums[1:len(nums)])
+}

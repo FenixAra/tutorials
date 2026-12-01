@@ -1,0 +1,15 @@
+package main
+
+import (
+	"fmt"
+
+	"example.com/naming/store"
+)
+
+func main() {
+	s := store.New()
+	s.Add("pen", 1000)
+	p, _ := s.ByID(1)
+	fmt.Println(p.Name, p.price)
+	fmt.Println(store.cleanName(" cap "))
+}

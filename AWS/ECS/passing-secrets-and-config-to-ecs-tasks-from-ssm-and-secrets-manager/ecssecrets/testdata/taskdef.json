@@ -1,0 +1,26 @@
+{
+  "taskDefinition": {
+    "family": "shorty",
+    "containerDefinitions": [
+      {
+        "name": "shorty",
+        "image": "111122223333.dkr.ecr.ap-south-1.amazonaws.com/shorty:1.0.0",
+        "environment": [
+          { "name": "PORT", "value": "8080" },
+          { "name": "REDIS_URL", "value": "redis://default:hunter2@redis.example.com:6379/0" },
+          { "name": "SLACK_TOKEN", "value": "xoxb-not-real" },
+          { "name": "CACHE_TTL", "value": "24h" }
+        ],
+        "secrets": [
+          { "name": "DATABASE_URL", "valueFrom": "/shorty/prod/DATABASE_URL" },
+          { "name": "BASE_URL", "valueFrom": "arn:aws:ssm:ap-south-1:111122223333:parameter/shorty/prod/BASE_URL" },
+          { "name": "PGPASSWORD", "valueFrom": "arn:aws:secretsmanager:ap-south-1:111122223333:secret:shorty/prod/db-AbCdEf:password::" },
+          { "name": "PGUSER", "valueFrom": "arn:aws:secretsmanager:ap-south-1:111122223333:secret:shorty/prod/db-AbCdEf:username::" }
+        ],
+        "environmentFiles": [
+          { "type": "s3", "value": "arn:aws:s3:::shorty-config-111122223333/prod/shorty.env" }
+        ]
+      }
+    ]
+  }
+}

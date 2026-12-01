@@ -1,0 +1,5 @@
+# Test override: make the first-boot init of Postgres take 8 seconds longer.
+services:
+  postgres:
+    volumes:
+      - ./initdb:/docker-entrypoint-initdb.d:ro

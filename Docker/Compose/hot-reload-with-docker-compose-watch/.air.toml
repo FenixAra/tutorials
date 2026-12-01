@@ -1,0 +1,11 @@
+root = "."
+tmp_dir = "/tmp/air"
+
+[build]
+  cmd = "go build -o /tmp/air/shorty ./cmd/shorty"
+  entrypoint = ["/tmp/air/shorty", "serve"]
+  include_ext = ["go", "sql"]
+  exclude_dir = ["seed", "queries"]
+  delay = 200
+  # Set to true if file changes on the host never reach the container.
+  poll = false

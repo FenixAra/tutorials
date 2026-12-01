@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorty-pending
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shorty-pending
+  template:
+    metadata:
+      labels:
+        app: shorty-pending
+    spec:
+      containers:
+        - name: shorty
+          image: shorty:v2
+          resources:
+            requests:
+              cpu: "64"
+              memory: 64Mi

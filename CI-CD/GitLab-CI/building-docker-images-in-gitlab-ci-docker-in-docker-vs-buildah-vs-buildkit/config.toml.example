@@ -1,0 +1,27 @@
+# Two runners on one host, one per kind of build job. Tokens are placeholders.
+concurrent = 4
+
+[[runners]]
+  name = "privileged-dind"
+  url = "https://gitlab.com/"
+  token = "glrt-REPLACE_ME"
+  executor = "docker"
+  [runners.docker]
+    image = "docker:29.10.0-cli"
+    # The job container stays unprivileged, only the dind service gets privileged.
+    privileged = false
+    services_privileged = true
+    allowed_privileged_services = ["docker:*-dind", "docker.io/library/docker:*-dind"]
+    volumes = ["/certs/client", "/cache"]
+
+[[runners]]
+  name = "rootless-builds"
+  url = "https://gitlab.com/"
+  token = "glrt-REPLACE_ME_TOO"
+  executor = "docker"
+  [runners.docker]
+    image = "alpine:3.24"
+    privileged = false
+    security_opt = ["seccomp:unconfined"]
+    devices = ["/dev/fuse"]
+    volumes = ["/cache"]

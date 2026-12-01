@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: shorty-prod
+resources:
+  - ../../base
+replicas:
+  - name: shorty
+    count: 3
+images:
+  - name: shorty
+    newTag: v2
+configMapGenerator:
+  - name: shorty-config
+    behavior: merge
+    literals:
+      - BASE_URL=https://sho.example.com
+      - REDIS_URL=redis://redis.default.svc:6379/0
+patches:
+  - path: resources.yaml

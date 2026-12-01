@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    uses: fenixara/ci-workflows/.github/workflows/go-ci.yml@v1
+    with:
+      binary: ./cmd/shorty
+    secrets: inherit
+
+  report:
+    needs: go
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Show the version
+        env:
+          VERSION: ${{ needs.go.outputs.version }}
+        run: echo "built shorty $VERSION" >> "$GITHUB_STEP_SUMMARY"

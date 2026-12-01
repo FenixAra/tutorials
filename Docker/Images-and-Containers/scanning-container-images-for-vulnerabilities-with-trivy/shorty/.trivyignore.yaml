@@ -1,0 +1,8 @@
+vulnerabilities:
+  - id: CVE-2026-85091
+    purls:
+      - "pkg:deb/debian/zlib1g"
+    statement: >
+      shorty is a static Go binary and never loads the system zlib.
+      Remove this entry when the debian base image is bumped.
+    expired_at: 2026-12-03

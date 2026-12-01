@@ -1,0 +1,23 @@
+default:
+  tags:
+    - shorty-k8s
+
+unit-test:
+  stage: test
+  image: golang:1.27.4
+  variables:
+    KUBERNETES_CPU_REQUEST: "2"
+    KUBERNETES_MEMORY_REQUEST: "3Gi"
+    KUBERNETES_MEMORY_LIMIT: "3Gi"
+  script:
+    - go test -race ./...
+
+deploy:
+  stage: deploy
+  image: alpine:3.22
+  variables:
+    KUBERNETES_SERVICE_ACCOUNT_OVERWRITE: gitlab-job-deploy
+  script:
+    - echo "deploy with the role on gitlab-job-deploy"
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

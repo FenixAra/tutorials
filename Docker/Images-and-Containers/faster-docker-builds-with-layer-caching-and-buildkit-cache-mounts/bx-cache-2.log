@@ -1,0 +1,47 @@
+#0 building with "w2b4-builder" instance using docker-container driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.18kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.4s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+#3 resolve docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/golang:1.27.4-alpine
+#4 DONE 0.3s
+
+#5 [internal] load metadata for gcr.io/distroless/static-debian13:nonroot
+#5 DONE 0.6s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 74B done
+#6 DONE 0.0s
+
+#7 [stage-1 1/2] FROM gcr.io/distroless/static-debian13:nonroot@sha256:aafe993665bf6200db38a02c11a9351e782a84b6a45e7f33b6695638c88e3931
+#7 resolve gcr.io/distroless/static-debian13:nonroot@sha256:aafe993665bf6200db38a02c11a9351e782a84b6a45e7f33b6695638c88e3931 0.0s done
+#7 DONE 0.0s
+
+#8 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+#8 resolve docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 0.0s done
+#8 DONE 0.0s
+
+#9 [internal] load build context
+#9 transferring context: 4.87kB done
+#9 DONE 0.0s
+
+#10 [build 2/4] WORKDIR /src
+#10 CACHED
+
+#11 [build 3/4] RUN --mount=type=cache,target=/go/pkg/mod     --mount=type=bind,source=go.mod,target=go.mod     --mount=type=bind,source=go.sum,target=go.sum     go mod download
+#11 CACHED
+
+#12 [build 4/4] RUN --mount=type=cache,target=/go/pkg/mod     --mount=type=cache,target=/root/.cache/go-build     --mount=type=bind,target=.     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=dev" -o /out/shorty ./cmd/shorty
+#12 DONE 0.3s
+
+#13 [stage-1 2/2] COPY --from=build /out/shorty /shorty
+#13 CACHED
+WARNING: No output specified with docker-container driver. Build result will only remain in the build cache. To push result image into registry use --push or to load image into docker use --load

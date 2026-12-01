@@ -1,0 +1,85 @@
+# shorty local dev stack: docker compose up --build
+name: shorty
+
+x-db-env: &db-env
+  DATABASE_URL: postgres://shorty:shorty@postgres:5432/shorty?sslmode=disable
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: shorty
+      POSTGRES_PASSWORD: shorty
+      POSTGRES_DB: shorty
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    volumes:
+      # Postgres 18 images keep data under /var/lib/postgresql/18/docker,
+      # so the volume goes on /var/lib/postgresql (not .../data as before 18).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U shorty -d shorty"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:8-alpine
+    # A cache only: no snapshots, no AOF, evict least recently used keys when full.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    build: .
+    image: ${SHORTY_IMAGE:-shorty:dev}
+    command: ["/shorty", "migrate", "up"]
+    environment:
+      <<: *db-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  seed:
+    image: postgres:18-alpine
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/seed/seed.sql"]
+    environment:
+      PGHOST: postgres
+      PGUSER: shorty
+      PGPASSWORD: shorty
+      PGDATABASE: shorty
+    volumes:
+      - ./seed:/seed:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  api:
+    build: .
+    image: ${SHORTY_IMAGE:-shorty:dev}
+    environment:
+      <<: *db-env
+      REDIS_URL: redis://redis:6379/0
+      BASE_URL: http://localhost:${API_PORT:-8080}
+      LOG_LEVEL: debug
+      CLICK_FLUSH_INTERVAL: 2s
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    # Hardening, explained in the DK-2 post (part 4 of the series).
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  pgdata:

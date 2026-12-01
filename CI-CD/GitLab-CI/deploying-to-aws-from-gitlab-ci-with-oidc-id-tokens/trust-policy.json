@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::111122223333:oidc-provider/gitlab.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "gitlab.com:aud": "sts.amazonaws.com",
+          "gitlab.com:sub": "project_path:fenixara/shorty:ref_type:branch:ref:main",
+          "gitlab.com:project_id": "12345678",
+          "gitlab.com:ref_protected": "true"
+        }
+      }
+    }
+  ]
+}

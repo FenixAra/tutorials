@@ -1,0 +1,8 @@
+# CI: docker compose --env-file ci.env -f compose.yaml -f compose.ci.yaml ...
+services:
+  migrate:
+    image: ${SHORTY_IMAGE:?set SHORTY_IMAGE to the image built for this commit}
+  api:
+    image: ${SHORTY_IMAGE:?set SHORTY_IMAGE to the image built for this commit}
+    # Fail fast in CI instead of restarting forever.
+    restart: "no"

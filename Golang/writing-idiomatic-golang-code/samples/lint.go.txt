@@ -1,0 +1,22 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+func validate(email string, admin bool) error {
+	if strings.Index(email, "@") == -1 {
+		return errors.New(fmt.Sprintf("Invalid email %q.", email))
+	}
+	if admin == true {
+		fmt.Println("admin", email)
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println("checking %s", "a@example.com")
+	fmt.Println(validate("a.example.com", false))
+}

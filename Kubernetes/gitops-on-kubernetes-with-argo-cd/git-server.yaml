@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: git
+  namespace: argocd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: git
+  template:
+    metadata:
+      labels:
+        app: git
+    spec:
+      initContainers:
+        - name: init-repo
+          image: alpine/git:v2.54.1
+          command: ["sh", "-c", "test -d /srv/git/shorty-deploy.git || git init --bare -b main /srv/git/shorty-deploy.git"]
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/git
+      containers:
+        - name: git-daemon
+          image: alpine:3.24.4
+          # alpine/git has no git-daemon, so install it at start (fine for a local demo)
+          command:
+            - sh
+            - -c
+            - apk add --no-cache git-daemon && exec git daemon --reuseaddr --base-path=/srv/git --export-all --enable=receive-pack --verbose /srv/git
+          ports:
+            - containerPort: 9418
+          volumeMounts:
+            - name: repos
+              mountPath: /srv/git
+      volumes:
+        - name: repos
+          persistentVolumeClaim:
+            claimName: git-repos
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: git-repos
+  namespace: argocd
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git
+  namespace: argocd
+spec:
+  selector:
+    app: git
+  ports:
+    - port: 9418
+      targetPort: 9418

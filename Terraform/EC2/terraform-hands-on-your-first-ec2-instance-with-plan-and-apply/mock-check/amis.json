@@ -1,0 +1,3 @@
+[
+ {"ami_id":"ami-0123456789abcdef0","name":"ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-20261015","description":"Canonical, Ubuntu, 24.04, amd64 noble image","owner_id":"099720109477","public":true,"virtualization_type":"hvm","architecture":"x86_64","state":"available","platform":null,"root_device_type":"ebs","root_device_name":"/dev/sda1","sriov":"simple","hypervisor":"xen"}
+]

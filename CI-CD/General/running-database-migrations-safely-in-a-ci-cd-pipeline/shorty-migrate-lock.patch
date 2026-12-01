@@ -1,0 +1,27 @@
+--- cmd/shorty/main.go	2026-11-19 12:09:38
++++ cmd/shorty/main.go	2026-11-19 13:08:25
+@@ -21,6 +21,7 @@
+ 	"github.com/jackc/pgx/v5/pgxpool"
+ 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" database/sql driver for goose
+ 	"github.com/pressly/goose/v3"
++	"github.com/pressly/goose/v3/lock"
+ 
+ 	"github.com/fenixara/shorty/internal/cache"
+ 	"github.com/fenixara/shorty/internal/config"
+@@ -172,10 +173,15 @@
+ 	}
+ 	defer sqlDB.Close()
+ 
+-	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS)
++	locker, err := lock.NewPostgresSessionLocker()
+ 	if err != nil {
+ 		return err
+ 	}
++	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS,
++		goose.WithSessionLocker(locker)) // pg_advisory_lock, so two runs can't migrate at once
++	if err != nil {
++		return err
++	}
+ 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+ 	defer cancel()
+ 

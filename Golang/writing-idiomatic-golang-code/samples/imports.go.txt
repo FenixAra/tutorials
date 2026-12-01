@@ -1,0 +1,15 @@
+package main
+
+import (
+	"os"
+	"example.com/idiomatic/price"
+	"fmt"
+	"errors"
+)
+
+func main() {
+	_, err := price.Parse("")
+	if errors.Is(err, price.ErrEmpty) {
+		fmt.Fprintln(os.Stderr, "no price")
+	}
+}

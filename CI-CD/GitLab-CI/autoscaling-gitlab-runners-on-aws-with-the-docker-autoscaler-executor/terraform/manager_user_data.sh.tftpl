@@ -1,0 +1,58 @@
+#!/bin/bash
+set -euo pipefail
+
+curl -fsSL "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.rpm.sh" -o /tmp/script.rpm.sh
+bash /tmp/script.rpm.sh
+dnf install -y gitlab-runner
+
+TOKEN=$(aws ssm get-parameter --region "${region}" --name /gitlab-runner/shorty/token \
+  --with-decryption --query Parameter.Value --output text)
+
+cat > /etc/gitlab-runner/config.toml <<TOML
+concurrent = 10
+check_interval = 0
+shutdown_timeout = 0
+
+[[runners]]
+  name = "shorty-autoscaler"
+  url = "https://gitlab.com"
+  token = "$TOKEN"
+  executor = "docker-autoscaler"
+  request_concurrency = 4
+  [runners.docker]
+    image = "alpine:3.22"
+  [runners.autoscaler]
+    plugin = "aws:1"
+    capacity_per_instance = 1
+    max_use_count = 1
+    max_instances = 10
+    instance_ready_command = "cloud-init status --wait"
+    [runners.autoscaler.plugin_config]
+      name = "${asg_name}"
+      region = "${region}"
+    [runners.autoscaler.connector_config]
+      username = "ec2-user"
+      use_external_addr = false
+    [[runners.autoscaler.policy]]
+      idle_count = 0
+      idle_time = "10m"
+    [[runners.autoscaler.policy]]
+      periods = ["* 9-19 * * MON-FRI"]
+      timezone = "Asia/Kolkata"
+      idle_count = 2
+      idle_time = "20m"
+TOML
+chmod 600 /etc/gitlab-runner/config.toml
+
+# Put the plugin in a fixed place and tell the service where it is,
+# so it does not depend on whose home directory "~" is.
+export FLEETING_PLUGIN_PATH=/opt/fleeting/plugins
+gitlab-runner fleeting install
+
+mkdir -p /etc/systemd/system/gitlab-runner.service.d
+cat > /etc/systemd/system/gitlab-runner.service.d/fleeting.conf <<UNIT
+[Service]
+Environment=FLEETING_PLUGIN_PATH=/opt/fleeting/plugins
+UNIT
+systemctl daemon-reload
+systemctl restart gitlab-runner

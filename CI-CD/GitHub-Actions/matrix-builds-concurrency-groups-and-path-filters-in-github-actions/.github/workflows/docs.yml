@@ -1,0 +1,21 @@
+name: docs
+
+on:
+  pull_request:
+    paths:
+      - '**.md'
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check markdown files are not empty
+        run: |
+          for f in $(git ls-files '*.md'); do
+            test -s "$f" || { echo "$f is empty"; exit 1; }
+          done

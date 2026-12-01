@@ -1,0 +1,29 @@
+metadata:
+  id: "CKV2_CUSTOM_1"
+  name: "Ingress open to the internet must be port 80 or 443 only"
+  category: "NETWORKING"
+definition:
+  or:
+    - cond_type: attribute
+      resource_types:
+        - aws_vpc_security_group_ingress_rule
+      attribute: cidr_ipv4
+      operator: not_equals
+      value: "0.0.0.0/0"
+    - and:
+        - cond_type: attribute
+          resource_types:
+            - aws_vpc_security_group_ingress_rule
+          attribute: from_port
+          operator: within
+          value:
+            - 80
+            - 443
+        - cond_type: attribute
+          resource_types:
+            - aws_vpc_security_group_ingress_rule
+          attribute: to_port
+          operator: within
+          value:
+            - 80
+            - 443

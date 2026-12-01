@@ -1,0 +1,21 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shorty-production
+  queue: max
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Deploy
+        env:
+          SHA: ${{ github.sha }}
+        run: echo "deploying shorty at $SHA"

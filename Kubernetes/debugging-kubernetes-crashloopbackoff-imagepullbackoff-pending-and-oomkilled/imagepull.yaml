@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorty-pull
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shorty-pull
+  template:
+    metadata:
+      labels:
+        app: shorty-pull
+    spec:
+      containers:
+        - name: shorty
+          image: shorty:v3

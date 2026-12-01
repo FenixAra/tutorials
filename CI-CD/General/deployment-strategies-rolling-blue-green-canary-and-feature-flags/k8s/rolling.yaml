@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorty
+spec:
+  replicas: 4
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1        # at most 5 pods during the rollout
+      maxUnavailable: 0  # never go below 4 ready pods
+  minReadySeconds: 10
+  selector:
+    matchLabels:
+      app: shorty
+  template:
+    metadata:
+      labels:
+        app: shorty
+    spec:
+      containers:
+        - name: shorty
+          image: ghcr.io/fenixara/shorty:8adcc28bc5e3a8d6166e205123f8d5c7d4bc84f6
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            periodSeconds: 5
+          envFrom:
+            - secretRef:
+                name: shorty-env

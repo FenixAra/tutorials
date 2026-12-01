@@ -1,0 +1,45 @@
+name: deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      image:
+        description: image by digest, e.g. ghcr.io/fenixara/shorty@sha256:...
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - name: refuse anything that is not pinned by digest
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          case "$IMAGE" in
+            *@sha256:*) echo "deploying $IMAGE" ;;
+            *) echo "image must be pinned by digest: $IMAGE"; exit 1 ;;
+          esac
+      - name: kubeconfig
+        env:
+          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+        run: |
+          mkdir -p ~/.kube
+          printf '%s' "$KUBECONFIG_DATA" > ~/.kube/config
+          chmod 600 ~/.kube/config
+      - name: roll out
+        env:
+          IMAGE: ${{ inputs.image }}
+        run: |
+          kubectl -n shorty set image deployment/shorty shorty="$IMAGE"
+          kubectl -n shorty rollout status deployment/shorty --timeout=5m

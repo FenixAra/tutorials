@@ -1,0 +1,11 @@
+{
+  "executionId": "e8d5a28f-eb01-4f3c-9454-a30ba6dc54bc",
+  "lifecycleStage": "PRE_PRODUCTION_TRAFFIC_SHIFT",
+  "resourceArn": "arn:aws:ecs:ap-south-1:111122223333:service-deployment/shorty/shorty/EZe5RNVLH6PPzHXINuP28",
+  "executionDetails": {
+    "serviceArn": "arn:aws:ecs:ap-south-1:111122223333:service/shorty/shorty",
+    "targetServiceRevisionArn": "arn:aws:ecs:ap-south-1:111122223333:service-revision/shorty/shorty/9313423515462893900",
+    "testTrafficWeights": {},
+    "productionTrafficWeights": {"arn:aws:ecs:ap-south-1:111122223333:service-revision/shorty/shorty/9313423515462893900": 0, "arn:aws:ecs:ap-south-1:111122223333:service-revision/shorty/shorty/1920498462936580504": 100}
+  }
+}

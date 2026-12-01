@@ -1,0 +1,42 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadWriteLinkExports",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::example-shorty-exports/links/*"
+    },
+    {
+      "Sid": "ListOnlyTheLinksPrefix",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::example-shorty-exports",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": ["links/", "links/*"]
+        }
+      }
+    },
+    {
+      "Sid": "ReadOwnConfig",
+      "Effect": "Allow",
+      "Action": ["ssm:GetParameter", "ssm:GetParametersByPath"],
+      "Resource": [
+        "arn:aws:ssm:ap-south-1:111122223333:parameter/shorty",
+        "arn:aws:ssm:ap-south-1:111122223333:parameter/shorty/*"
+      ]
+    },
+    {
+      "Sid": "DecryptSecureStringsViaSsmOnly",
+      "Effect": "Allow",
+      "Action": "kms:Decrypt",
+      "Resource": "arn:aws:kms:ap-south-1:111122223333:key/11111111-2222-3333-4444-555555555555",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "ssm.ap-south-1.amazonaws.com"
+        }
+      }
+    }
+  ]
+}

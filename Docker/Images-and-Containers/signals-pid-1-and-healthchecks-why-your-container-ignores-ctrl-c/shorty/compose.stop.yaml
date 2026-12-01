@@ -1,0 +1,14 @@
+services:
+  api:
+    image: shorty:dev
+    environment:
+      DATABASE_URL: postgres://shorty:shorty@postgres:5432/shorty?sslmode=disable
+      SHUTDOWN_TIMEOUT: 20s
+    # Longer than SHUTDOWN_TIMEOUT, so Docker never kills shorty mid-shutdown.
+    stop_grace_period: 25s
+    healthcheck:
+      test: ["CMD", "/shorty", "healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

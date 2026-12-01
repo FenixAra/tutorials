@@ -1,0 +1,17 @@
+name: nightly-report
+
+on:
+  schedule:
+    - cron: "15 3 * * *"
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    environment:
+      name: production
+      deployment: false
+    steps:
+      - run: echo "$URL"
+        env:
+          URL: ${{ vars.SHORTY_BASE_URL }}

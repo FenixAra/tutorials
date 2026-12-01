@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "shorty.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "shorty.labels" . | nindent 4 }}
+  ports:
+    - port: 80
+      targetPort: http

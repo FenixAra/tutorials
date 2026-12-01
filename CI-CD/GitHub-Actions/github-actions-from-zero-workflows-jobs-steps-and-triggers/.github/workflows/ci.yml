@@ -1,0 +1,94 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      log_level:
+        description: Log level for the test run
+        type: choice
+        options: [info, debug]
+        default: info
+      skip_build:
+        description: Only run the tests
+        type: boolean
+        default: false
+  schedule:
+    - cron: "30 2 * * 1"
+      timezone: "Asia/Kolkata"
+
+permissions:
+  contents: read
+
+env:
+  CGO_ENABLED: "0"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        env:
+          LOG_LEVEL: ${{ inputs.log_level || 'info' }}
+        run: go test -count=1 ./...
+
+  build:
+    needs: test
+    if: ${{ !inputs.skip_build }}
+    runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Work out a version
+        id: meta
+        run: echo "version=$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: go build -trimpath -ldflags "-s -w" -o bin/shorty ./cmd/shorty
+
+      - name: Notify
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        if: ${{ env.SLACK_WEBHOOK_URL != '' }}
+        run: |
+          curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d "{\"text\": \"shorty ${VERSION} built\"}" "$SLACK_WEBHOOK_URL"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shorty-${{ steps.meta.outputs.version }}
+          path: bin/shorty
+          retention-days: 7
+
+  summary:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write a job summary
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "### shorty build" >> "$GITHUB_STEP_SUMMARY"
+          echo "Version: ${{ needs.build.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Triggered by: ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Base URL: ${{ vars.SHORTY_BASE_URL }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "PR title: ${PR_TITLE:-none}" >> "$GITHUB_STEP_SUMMARY"

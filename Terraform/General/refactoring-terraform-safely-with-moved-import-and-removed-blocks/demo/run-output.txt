@@ -1,0 +1,150 @@
+===== stage 1 =====
+Success! The configuration is valid.
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+Terraform will perform the following actions:
+  # local_file.cfg will be created
+  + resource "local_file" "cfg" {
+      + content              = <<-EOT
+            port = 8080
+        EOT
+      + content_base64sha256 = (known after apply)
+      + content_base64sha512 = (known after apply)
+      + content_md5          = (known after apply)
+      + content_sha1         = (known after apply)
+      + content_sha256       = (known after apply)
+      + content_sha512       = (known after apply)
+      + directory_permission = "0777"
+      + file_permission      = "0777"
+      + filename             = "./out/site.conf"
+      + id                   = (known after apply)
+    }
+  # local_file.f will be created
+  + resource "local_file" "f" {
+      + content              = <<-EOT
+            notes v1
+        EOT
+      + content_base64sha256 = (known after apply)
+      + content_base64sha512 = (known after apply)
+      + content_md5          = (known after apply)
+      + content_sha1         = (known after apply)
+      + content_sha256       = (known after apply)
+      + content_sha512       = (known after apply)
+      + directory_permission = "0777"
+      + file_permission      = "0777"
+      + filename             = "./out/notes.txt"
+      + id                   = (known after apply)
+    }
+Plan: 2 to add, 0 to change, 0 to destroy.
+─────────────────────────────────────────────────────────────────────────────
+Saved the plan to: stage.tfplan
+To perform exactly these actions, run the following command to apply:
+    terraform apply "stage.tfplan"
+local_file.cfg: Creation complete after 0s [id=c4a8ceac89382686b7220243d97f08299b545f08]
+
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+local_file.cfg
+local_file.f
+notes.txt
+site.conf
+===== stage 2 =====
+Success! The configuration is valid.
+
+local_file.cfg: Refreshing state... [id=c4a8ceac89382686b7220243d97f08299b545f08]
+local_file.notes: Refreshing state... [id=86cad8b1a78128ea752c39eb69ba74fb0dfc2c06]
+Terraform will perform the following actions:
+  # local_file.f has moved to local_file.notes
+    resource "local_file" "notes" {
+        id                   = "86cad8b1a78128ea752c39eb69ba74fb0dfc2c06"
+        # (10 unchanged attributes hidden)
+    }
+Plan: 0 to add, 0 to change, 0 to destroy.
+─────────────────────────────────────────────────────────────────────────────
+Saved the plan to: stage.tfplan
+To perform exactly these actions, run the following command to apply:
+    terraform apply "stage.tfplan"
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+local_file.cfg
+local_file.notes
+notes.txt
+site.conf
+===== stage 3 =====
+Success! The configuration is valid.
+
+local_file.notes: Refreshing state... [id=86cad8b1a78128ea752c39eb69ba74fb0dfc2c06]
+module.site.local_file.cfg: Refreshing state... [id=c4a8ceac89382686b7220243d97f08299b545f08]
+Terraform will perform the following actions:
+  # local_file.cfg has moved to module.site.local_file.cfg
+    resource "local_file" "cfg" {
+        id                   = "c4a8ceac89382686b7220243d97f08299b545f08"
+        # (10 unchanged attributes hidden)
+    }
+Plan: 0 to add, 0 to change, 0 to destroy.
+─────────────────────────────────────────────────────────────────────────────
+Saved the plan to: stage.tfplan
+To perform exactly these actions, run the following command to apply:
+    terraform apply "stage.tfplan"
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+local_file.notes
+module.site.local_file.cfg
+notes.txt
+site.conf
+===== stage 4 =====
+Success! The configuration is valid.
+
+module.site.local_file.cfg: Refreshing state... [id=c4a8ceac89382686b7220243d97f08299b545f08]
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+Terraform will perform the following actions:
+ # local_file.notes will no longer be managed by Terraform, but will not be destroyed
+ # (destroy = false is set in the configuration)
+ . resource "local_file" "notes" {
+        id                   = "86cad8b1a78128ea752c39eb69ba74fb0dfc2c06"
+        # (10 unchanged attributes hidden)
+    }
+Plan: 0 to add, 0 to change, 0 to destroy.
+Warning: Some objects will no longer be managed by Terraform
+If you apply this plan, Terraform will discard its tracking information for
+the following objects, but it will not delete them:
+ - local_file.notes
+After applying this plan, Terraform will no longer manage these objects. You
+will need to import them into Terraform to manage them again.
+─────────────────────────────────────────────────────────────────────────────
+Saved the plan to: stage.tfplan
+To perform exactly these actions, run the following command to apply:
+    terraform apply "stage.tfplan"
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+module.site.local_file.cfg
+notes.txt
+site.conf
+===== stage 5 =====
+Success! The configuration is valid.
+
+module.site.local_file.cfg: Refreshing state... [id=c4a8ceac89382686b7220243d97f08299b545f08]
+random_integer.port: Preparing import... [id=8080,8000,8999]
+random_integer.port: Refreshing state... [id=8080]
+Terraform will perform the following actions:
+  # random_integer.port will be imported
+    resource "random_integer" "port" {
+        id     = "8080"
+        max    = 8999
+        min    = 8000
+        result = 8080
+    }
+Plan: 1 to import, 0 to add, 0 to change, 0 to destroy.
+─────────────────────────────────────────────────────────────────────────────
+Saved the plan to: stage.tfplan
+To perform exactly these actions, run the following command to apply:
+    terraform apply "stage.tfplan"
+random_integer.port: Import complete [id=8080,8000,8999]
+
+Apply complete! Resources: 1 imported, 0 added, 0 changed, 0 destroyed.
+random_integer.port
+module.site.local_file.cfg
+notes.txt
+site.conf

@@ -1,0 +1,97 @@
+# .gitlab-ci.yml for shorty (put it in the repo root, next to go.mod)
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages:
+  - lint
+  - test
+  - build
+
+default:
+  image: golang:1.27.4-alpine
+  cache:
+    key:
+      files:
+        - go.sum
+    paths:
+      - .go/pkg/mod/
+      - .cache/go-build/
+    policy: pull
+
+variables:
+  GOPATH: $CI_PROJECT_DIR/.go
+  GOCACHE: $CI_PROJECT_DIR/.cache/go-build
+  GOTOOLCHAIN: local
+
+# Fills the module and build cache once per go.sum. Other jobs only pull it.
+deps:
+  stage: .pre
+  script:
+    - go mod download
+    - go build ./...
+  cache:
+    key:
+      files:
+        - go.sum
+    paths:
+      - .go/pkg/mod/
+      - .cache/go-build/
+    policy: pull-push
+
+vet:
+  stage: lint
+  script:
+    - test -z "$(gofmt -l cmd internal migrations)" || (gofmt -l cmd internal migrations; exit 1)
+    - go vet ./...
+
+unit-test:
+  stage: test
+  variables:
+    CGO_ENABLED: "1"
+  before_script:
+    - apk add --no-cache gcc musl-dev
+  script:
+    - go run gotest.tools/gotestsum@v1.13.0 --junitfile report.xml -- -race -coverprofile=coverage.out ./...
+    - go tool cover -func=coverage.out | tail -n 1
+  coverage: '/total:\s+\(statements\)\s+\d+\.\d+%/'
+  artifacts:
+    when: always
+    paths:
+      - coverage.out
+    reports:
+      junit: report.xml
+    expire_in: 1 week
+
+postgres-test:
+  stage: test
+  services:
+    - name: postgres:18-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: shorty
+    POSTGRES_PASSWORD: shorty
+    POSTGRES_DB: shorty
+    SHORTY_TEST_DATABASE_URL: postgres://shorty:shorty@postgres:5432/shorty?sslmode=disable
+  script:
+    - go test -count=1 -run TestPostgres -v ./internal/links/
+
+build:
+  stage: build
+  variables:
+    CGO_ENABLED: "0"
+  script:
+    - go build -trimpath -ldflags "-s -w" -o bin/shorty ./cmd/shorty
+    - ./bin/shorty version
+  artifacts:
+    paths:
+      - bin/shorty
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG

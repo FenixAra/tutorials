@@ -1,0 +1,148 @@
+name: terraform
+
+on:
+  pull_request:
+    paths:
+      - "infra/app/**"
+      - ".github/workflows/terraform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "infra/app/**"
+      - ".github/workflows/terraform.yml"
+
+permissions:
+  contents: read
+
+# One run at a time for this state. Never cancel: a cancelled apply can
+# leave the state locked and half the resources changed.
+concurrency:
+  group: terraform-infra-app
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+  TF_IN_AUTOMATION: "1"
+  TF_INPUT: "0"
+
+defaults:
+  run:
+    working-directory: infra/app
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: write # to post the plan as a comment
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive -diff
+
+      - name: terraform test (mocked AWS, no credentials)
+        run: |
+          terraform init -backend=false
+          terraform validate
+          terraform test
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_TF_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: terraform plan
+        id: plan
+        run: |
+          terraform init -reconfigure
+          set +e
+          terraform plan -lock=false -no-color -detailed-exitcode -out=tfplan > plan.log 2>&1
+          code=$?
+          set -e
+          cat plan.log
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+          if [ "$code" -eq 1 ]; then exit 1; fi
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Comment the plan on the PR
+        if: ${{ !cancelled() && steps.plan.outputs.exitcode != '' }}
+        uses: actions/github-script@v9
+        env:
+          EXITCODE: ${{ steps.plan.outputs.exitcode }}
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- terraform-plan: infra/app -->';
+            const code = process.env.EXITCODE;
+            const file = code === '1' ? 'infra/app/plan.log' : 'infra/app/plan.txt';
+            let out = fs.readFileSync(file, 'utf8');
+            const max = 60000;
+            if (out.length > max) {
+              out = out.slice(0, max) + '\n... cut, see the job log for the full plan';
+            }
+            const title = {
+              '0': 'No changes',
+              '1': 'Plan FAILED',
+              '2': 'Changes to apply on merge',
+            }[code];
+            const body = [
+              marker,
+              `### Terraform plan, infra/app: ${title}`,
+              `Commit ${context.payload.pull_request.head.sha.slice(0, 7)}, [run log](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`,
+              '<details><summary>Show plan</summary>',
+              '',
+              '```text',
+              out,
+              '```',
+              '</details>',
+            ].join('\n');
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const old = comments.find(c => c.user.type === 'Bot' && c.body.includes(marker));
+            if (old) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+  apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production # required reviewers are set on this environment
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.1
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_TF_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: terraform plan
+        run: |
+          terraform init
+          terraform plan -no-color -out=tfplan
+
+      - name: terraform apply
+        run: terraform apply -no-color tfplan

@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+  - migrate-job.yaml
+configMapGenerator:
+  - name: shorty-config
+    literals:
+      - BASE_URL=http://localhost:8080
+      - LOG_LEVEL=info
+      - CACHE_TTL=1h
+      - REDIS_URL=redis://redis:6379/0
+images:
+  - name: shorty
+    newTag: dev

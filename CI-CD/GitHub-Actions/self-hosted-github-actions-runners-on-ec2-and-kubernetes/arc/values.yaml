@@ -1,0 +1,30 @@
+# gha-runner-scale-set 0.15.1
+githubConfigUrl: "https://github.com/fenixara/shorty"
+githubConfigSecret: arc-github-app
+
+runnerScaleSetName: shorty-k8s
+scaleSetLabels:
+  - linux
+  - x64
+  - k8s
+
+minRunners: 0
+maxRunners: 5
+
+template:
+  spec:
+    containers:
+      - name: runner
+        image: ghcr.io/actions/actions-runner:2.338.2
+        command: ["/home/runner/run.sh"]
+        resources:
+          requests:
+            cpu: "1"
+            memory: 2Gi
+          limits:
+            memory: 4Gi
+
+# Only needed for `helm template` without a cluster; `helm install` finds the controller itself.
+controllerServiceAccount:
+  namespace: arc-systems
+  name: arc-gha-rs-controller

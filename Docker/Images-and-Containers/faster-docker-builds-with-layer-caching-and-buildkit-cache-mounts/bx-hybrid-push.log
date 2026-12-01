@@ -1,0 +1,90 @@
+#0 building with "w2b4-builder" instance using docker-container driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.03kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.3s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+#3 resolve docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/golang:1.27.4-alpine
+#4 DONE 0.3s
+
+#5 [internal] load metadata for gcr.io/distroless/static-debian13:nonroot
+#5 DONE 0.6s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 296B done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 DONE 0.0s
+
+#8 [build 1/5] FROM docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+#8 resolve docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 0.0s done
+#8 DONE 0.0s
+
+#9 [stage-1 1/2] FROM gcr.io/distroless/static-debian13:nonroot@sha256:aafe993665bf6200db38a02c11a9351e782a84b6a45e7f33b6695638c88e3931
+#9 resolve gcr.io/distroless/static-debian13:nonroot@sha256:aafe993665bf6200db38a02c11a9351e782a84b6a45e7f33b6695638c88e3931 0.0s done
+#9 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 1.61kB done
+#7 DONE 0.0s
+
+#10 [build 5/5] RUN --mount=type=cache,target=/root/.cache/go-build     --mount=type=bind,target=.     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=dev" -o /out/shorty ./cmd/shorty
+#10 CACHED
+
+#11 [build 3/5] COPY go.mod go.sum ./
+#11 CACHED
+
+#12 [build 4/5] RUN go mod download
+#12 CACHED
+
+#13 [build 2/5] WORKDIR /src
+#13 CACHED
+
+#14 [stage-1 2/2] COPY --from=build /out/shorty /shorty
+#14 CACHED
+
+#15 exporting cache to registry
+#15 preparing build cache for export
+#15 preparing build cache for export 1.6s done
+#15 sending cache export
+#15 writing layer sha256:3214acf345c0cc6bbdb56b698a41ccdefc624a09d6beb0d38b5de0b2303ecaf4 done
+#15 writing layer sha256:2570c62d304fb94a946f8e736b532b0adcafee91acb6c9c2d10806ac87bb96bd done
+#15 writing layer sha256:2780920e5dbfbe103d03a583ed75345306e572ec5a48cb10361f046767d9f29a done
+#15 writing layer sha256:18d92df4fb64ea56316fbb09560bd83827420fc0f097dba20099a7ef723b8c14 done
+#15 writing layer sha256:401d177fd1e8a1e0d7a48139788d026e9a2e919ccb122bedd110ac7cf351f53e done
+#15 writing layer sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 done
+#15 writing layer sha256:52630fc75a18675c530ed9eba5f55eca09b03e91bd5bc15307918bbc1a7e7296 done
+#15 writing layer sha256:5689407c3340e75a085703d3366e55b6105152a2574d971cb884f24228292c1d done
+#15 writing layer sha256:777e9d0975e474519f4f14ff87e547cbb8f9fff4cfc4f1a147ac81906880e503 0.0s done
+#15 writing layer sha256:5dec973b588da1c1bc0f0c3a8386cf9c37847f7448e2d4f86475aed4195d4c70
+#15 writing layer sha256:7c12895b777bcaa8ccae0605b4de635b68fc32d60fa08f421dc3818bf55ee212 0.0s done
+#15 writing layer sha256:88f192243dce60a28e71b2ed4556796becc04ac0fcecf40bb78c892ac8759378 0.1s done
+#15 writing layer sha256:978dc09043746de125120f4cdbec4d5d7b7587939b8d82783817acfdfa096b1d
+#15 writing layer sha256:a374c96b868990a444a0993c30a33ff0a822dcf5f59bcc2829c81f685dd32a67
+#15 writing layer sha256:b839dfae01f66e15c6a8b63520557ed315bdfe036342fa7a0c537259f10d7a9a done
+#15 writing layer sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9 done
+#15 writing layer sha256:c172f21841dff4c8cf45cde46589c1c2616cefe7e819965e92e6d3475c428aa0 done
+#15 writing layer sha256:c1d0bbe2b76024dc17b408161ec36ff5bf760227482a43f93ada74d6d8401b25 done
+#15 writing layer sha256:c3c9c2f21e6c3293a061cee538a81f4cb29ea224f43d075750ec702b923b77d7
+#15 writing layer sha256:5dec973b588da1c1bc0f0c3a8386cf9c37847f7448e2d4f86475aed4195d4c70 0.1s done
+#15 writing layer sha256:978dc09043746de125120f4cdbec4d5d7b7587939b8d82783817acfdfa096b1d 0.2s done
+#15 writing layer sha256:a374c96b868990a444a0993c30a33ff0a822dcf5f59bcc2829c81f685dd32a67 0.1s done
+#15 writing layer sha256:c3c9c2f21e6c3293a061cee538a81f4cb29ea224f43d075750ec702b923b77d7 done
+#15 writing layer sha256:d3b9176011f3ac1a7206243e644cb9e6633263bb9296ca00aa7b2f754260ea32 0.1s done
+#15 writing layer sha256:d6b1b89eccacc15c2420b2776d72c1dae334a00805ed9af54bf2f71e4d536f28 done
+#15 writing layer sha256:dd64bf2dd177757451a98fcdc999a339c35dee5d9872d8f4dc69c8f3c4dd0112 done
+#15 writing layer sha256:fc4330146a1cc76e06ce6def693f5da42c16e2615be6f49e1ea5b6e249ff8262 done
+#15 writing config sha256:83f75a1557970936772d91cedb1e47ad323ce91b61792c639de4d1ff1ea5e744 0.0s done
+#15 writing cache image manifest sha256:80b24b05f74f20d4ecb63cc2f8fa8af8a2f617afddb782634f1840669921b9cc
+#15 sending cache export 0.3s done
+#15 writing cache image manifest sha256:80b24b05f74f20d4ecb63cc2f8fa8af8a2f617afddb782634f1840669921b9cc 0.1s done
+#15 DONE 1.9s
+WARNING: No output specified with docker-container driver. Build result will only remain in the build cache. To push result image into registry use --push or to load image into docker use --load

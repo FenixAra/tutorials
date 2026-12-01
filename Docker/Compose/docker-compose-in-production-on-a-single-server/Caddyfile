@@ -1,0 +1,10 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	reverse_proxy api:8080 {
+		# While the api container is being replaced, hold requests
+		# for up to 15s instead of answering 502 straight away.
+		lb_try_duration 15s
+		lb_try_interval 250ms
+	}
+}

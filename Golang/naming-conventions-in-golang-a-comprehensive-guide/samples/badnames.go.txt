@@ -1,0 +1,22 @@
+// Package store_utils works, but its names don't look like Go.
+package store_utils
+
+import "errors"
+
+const MAX_ITEMS = 3
+
+var NotFound = errors.New("not found")
+
+type StoreProduct struct {
+	Id       int
+	ImageUrl string
+}
+
+func (this *StoreProduct) GetId() int { return this.Id }
+
+func Find_Product(product_id int) (*StoreProduct, error) {
+	if product_id <= 0 {
+		return nil, NotFound
+	}
+	return &StoreProduct{Id: product_id}, nil
+}

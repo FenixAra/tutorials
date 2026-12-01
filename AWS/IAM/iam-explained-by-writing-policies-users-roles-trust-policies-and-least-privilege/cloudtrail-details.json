@@ -1,0 +1,11 @@
+{
+  "trails": [
+    {
+      "cloudTrailArn": "arn:aws:cloudtrail:ap-south-1:111122223333:trail/management-events",
+      "allRegions": true
+    }
+  ],
+  "accessRole": "arn:aws:iam::111122223333:role/access-analyzer-policy-generation",
+  "startTime": "2026-10-01T00:00:00Z",
+  "endTime": "2026-11-01T00:00:00Z"
+}

@@ -1,0 +1,66 @@
+# shorty CI on GitHub Actions: lint and test on every PR and push, image on main.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.4"
+      - run: go vet ./...
+      - run: test -z "$(gofmt -l $(go list -f '{{.Dir}}' ./...))"
+
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: shorty
+          POSTGRES_PASSWORD: shorty
+          POSTGRES_DB: shorty
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U shorty"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      SHORTY_TEST_DATABASE_URL: postgres://shorty:shorty@localhost:5432/shorty?sslmode=disable
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.4"
+      - run: go test -race -count=1 ./...
+
+  build-image:
+    if: github.ref == 'refs/heads/main'
+    needs: [lint, test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      # GHCR wants a lowercase image name, github.repository keeps the owner's case.
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          build-args: VERSION=${{ github.sha }}
+          tags: ${{ env.IMAGE }}:${{ github.sha }}

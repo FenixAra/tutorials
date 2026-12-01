@@ -1,0 +1,46 @@
+# Parent pipeline for a monorepo: Go services under services/, Terraform under deploy/, docs/.
+stages: [prepare, children]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+# Static child pipeline, only when Terraform files change.
+terraform:
+  stage: children
+  trigger:
+    include: ci/terraform.yml
+    strategy: mirror
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        paths: [deploy/terraform/**/*]
+        compare_to: refs/heads/main
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes: [deploy/terraform/**/*]
+
+# Dynamic child pipeline: one set of jobs per Go service that changed.
+generate:
+  stage: prepare
+  image:
+    name: alpine/git:2.54.1
+    entrypoint: [""]   # the image's entrypoint is git, the script needs a shell
+  variables:
+    GIT_DEPTH: 0       # the base commit must be in the clone for git diff
+  script:
+    - sh ci/generate.sh > child.yml
+    - cat child.yml
+  artifacts:
+    paths: [child.yml]
+
+go-services:
+  stage: children
+  needs: [generate]
+  trigger:
+    include:
+      - artifact: child.yml
+        job: generate
+    strategy: mirror

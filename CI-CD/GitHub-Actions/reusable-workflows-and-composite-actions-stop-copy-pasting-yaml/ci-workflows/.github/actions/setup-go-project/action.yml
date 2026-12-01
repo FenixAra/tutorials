@@ -1,0 +1,43 @@
+name: Set up a Go project
+description: setup-go with module cache, go mod download and optional tools
+inputs:
+  go-version:
+    description: Go version to install. Empty means read it from go-version-file.
+    default: stable
+  go-version-file:
+    description: Path to go.mod (or .go-version), relative to working-directory
+    default: go.mod
+  working-directory:
+    description: Folder that holds go.mod
+    default: .
+  tools:
+    description: Space separated list of go install targets, e.g. golang.org/x/vuln/cmd/govulncheck@v1.10.0
+    default: ""
+outputs:
+  go-version:
+    description: The Go version that was installed
+    value: ${{ steps.go.outputs.go-version }}
+runs:
+  using: composite
+  steps:
+    - id: go
+      uses: actions/setup-go@v7
+      with:
+        go-version: ${{ inputs.go-version }}
+        go-version-file: ${{ inputs.working-directory }}/${{ inputs.go-version-file }}
+        cache-dependency-path: ${{ inputs.working-directory }}/go.sum
+
+    - name: Download modules
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: go mod download
+
+    - name: Install tools
+      if: ${{ inputs.tools != '' }}
+      shell: bash
+      env:
+        TOOLS: ${{ inputs.tools }}
+      run: |
+        for t in $TOOLS; do
+          go install "$t"
+        done

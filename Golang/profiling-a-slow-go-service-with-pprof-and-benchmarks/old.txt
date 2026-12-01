@@ -1,0 +1,24 @@
+goos: darwin
+goarch: arm64
+pkg: example.com/clickreport/report
+cpu: Apple M5
+BenchmarkCSV/100-10         	    1683	    800557 ns/op	  733031 B/op	    4402 allocs/op
+BenchmarkCSV/100-10         	    3666	    384665 ns/op	  733655 B/op	    4402 allocs/op
+BenchmarkCSV/100-10         	    3661	    331265 ns/op	  733603 B/op	    4402 allocs/op
+BenchmarkCSV/100-10         	    3741	    409430 ns/op	  733519 B/op	    4402 allocs/op
+BenchmarkCSV/100-10         	    2782	    389369 ns/op	  733385 B/op	    4402 allocs/op
+BenchmarkCSV/100-10         	    3097	    401460 ns/op	  733794 B/op	    4402 allocs/op
+BenchmarkCSV/1000-10        	     198	   7002110 ns/op	28952033 B/op	   44107 allocs/op
+BenchmarkCSV/1000-10        	     194	   6130289 ns/op	28973693 B/op	   44113 allocs/op
+BenchmarkCSV/1000-10        	     201	   6047235 ns/op	28942929 B/op	   44104 allocs/op
+BenchmarkCSV/1000-10        	     248	   5692524 ns/op	28930324 B/op	   44101 allocs/op
+BenchmarkCSV/1000-10        	     230	   5342101 ns/op	28955928 B/op	   44108 allocs/op
+BenchmarkCSV/1000-10        	     181	   6950355 ns/op	28981062 B/op	   44115 allocs/op
+BenchmarkCSV/5000-10        	      16	  74449451 ns/op	599066601 B/op	  223036 allocs/op
+BenchmarkCSV/5000-10        	      16	  62856508 ns/op	598769148 B/op	  222960 allocs/op
+BenchmarkCSV/5000-10        	      19	  62854419 ns/op	598616272 B/op	  222929 allocs/op
+BenchmarkCSV/5000-10        	      18	  62191181 ns/op	598487063 B/op	  222913 allocs/op
+BenchmarkCSV/5000-10        	      16	  64857242 ns/op	598742902 B/op	  222980 allocs/op
+BenchmarkCSV/5000-10        	      19	  70332717 ns/op	598517672 B/op	  222903 allocs/op
+PASS
+ok  	example.com/clickreport/report	22.745s

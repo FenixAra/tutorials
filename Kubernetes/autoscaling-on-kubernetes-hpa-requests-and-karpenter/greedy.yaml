@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: greedy
+spec:
+  replicas: 6
+  selector:
+    matchLabels:
+      app: greedy
+  template:
+    metadata:
+      labels:
+        app: greedy
+    spec:
+      containers:
+        - name: sleep
+          image: busybox:1.37
+          command: ["sleep", "3600"]
+          resources:
+            requests:
+              cpu: "4"
+              memory: 16Mi

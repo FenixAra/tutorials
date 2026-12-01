@@ -1,0 +1,43 @@
+# The "before" file: depends_on without conditions. Don't copy this one.
+name: shorty
+
+x-db-env: &db-env
+  DATABASE_URL: postgres://shorty:shorty@postgres:5432/shorty?sslmode=disable
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: shorty
+      POSTGRES_PASSWORD: shorty
+      POSTGRES_DB: shorty
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+  redis:
+    image: redis:8-alpine
+
+  migrate:
+    build: .
+    image: ${SHORTY_IMAGE:-shorty:dev}
+    command: ["/shorty", "migrate", "up"]
+    environment:
+      <<: *db-env
+    depends_on:
+      - postgres
+
+  api:
+    build: .
+    image: ${SHORTY_IMAGE:-shorty:dev}
+    environment:
+      <<: *db-env
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      - postgres
+      - redis
+      - migrate
+
+volumes:
+  pgdata:

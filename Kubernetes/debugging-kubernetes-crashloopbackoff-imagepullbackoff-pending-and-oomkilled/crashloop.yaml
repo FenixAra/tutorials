@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorty-crash
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shorty-crash
+  template:
+    metadata:
+      labels:
+        app: shorty-crash
+    spec:
+      containers:
+        - name: shorty
+          image: shorty:v2
+          env:
+            - name: DATABASE_URL
+              # typo on purpose: the Service is called postgres
+              value: postgres://shorty:shorty@postgress:5432/shorty?sslmode=disable

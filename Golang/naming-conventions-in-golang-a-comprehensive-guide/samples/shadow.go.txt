@@ -1,0 +1,10 @@
+package main
+
+import "fmt"
+
+func main() {
+	names := []string{"pen", "bag"}
+	len := len(names)
+	fmt.Println("count:", len)
+	fmt.Println("first name has", len(names[0]), "letters")
+}

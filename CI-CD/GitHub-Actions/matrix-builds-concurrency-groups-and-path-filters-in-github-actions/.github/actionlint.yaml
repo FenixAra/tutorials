@@ -1,0 +1,5 @@
+# actionlint 1.7.12 does not know concurrency.queue yet (added to GitHub Actions in May 2026)
+paths:
+  .github/workflows/deploy.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'

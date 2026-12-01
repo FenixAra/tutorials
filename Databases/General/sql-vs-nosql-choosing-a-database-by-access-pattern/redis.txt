@@ -1,0 +1,6 @@
+SET shorty:link:go-docs https://go.dev/doc/ EX 3600
+GET shorty:link:go-docs
+TTL shorty:link:go-docs
+INCR shorty:clicks:go-docs
+INCR shorty:clicks:go-docs
+GET shorty:clicks:go-docs

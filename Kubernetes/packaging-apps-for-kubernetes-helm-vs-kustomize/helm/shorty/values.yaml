@@ -1,0 +1,22 @@
+replicaCount: 1
+
+image:
+  repository: shorty
+  tag: ""          # defaults to .Chart.AppVersion
+  pullPolicy: IfNotPresent
+
+# Name of an existing Secret with a DATABASE_URL key. The chart does not create it.
+databaseSecret: shorty-db
+
+config:
+  BASE_URL: http://localhost:8080
+  LOG_LEVEL: info
+  CACHE_TTL: 1h
+  REDIS_URL: ""
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 32Mi
+  limits:
+    memory: 64Mi

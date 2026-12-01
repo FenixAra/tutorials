@@ -1,0 +1,12 @@
+replicaCount: 3
+image:
+  tag: v2
+config:
+  BASE_URL: https://sho.example.com
+  REDIS_URL: redis://redis.default.svc:6379/0
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    memory: 128Mi

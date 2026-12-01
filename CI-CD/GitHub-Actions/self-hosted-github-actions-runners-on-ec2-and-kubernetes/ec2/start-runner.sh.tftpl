@@ -1,0 +1,50 @@
+#!/bin/bash
+# EC2 user data: register one just-in-time runner, run exactly one job, then power off.
+# The launch template sets instance_initiated_shutdown_behavior = terminate, so power off
+# terminates the instance and the Auto Scaling group starts a fresh one.
+set -euo pipefail
+
+REPO="${github_repo}"
+RUNNER_VERSION="${runner_version}"
+TOKEN_PARAM="${token_parameter}"
+REGION="${region}"
+LABELS='${labels}'
+
+finish() {
+  # If something failed before a job ran, wait a bit so a broken token
+  # does not turn into a tight launch/terminate loop.
+  [ "$1" -eq 0 ] || sleep 120
+  shutdown -h now
+}
+trap 'finish $?' EXIT
+
+dnf install -y jq git docker libicu gcc
+systemctl enable --now docker
+
+useradd --create-home runner
+usermod -aG docker runner
+cd /home/runner
+curl -fsSL "https://github.com/actions/runner/releases/download/v$${RUNNER_VERSION}/actions-runner-linux-x64-$${RUNNER_VERSION}.tar.gz" |
+  tar xz
+chown -R runner:runner /home/runner
+
+IMDS_TOKEN=$(curl -fsS -X PUT http://169.254.169.254/latest/api/token \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+INSTANCE_ID=$(curl -fsS -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" \
+  http://169.254.169.254/latest/meta-data/instance-id)
+
+GH_TOKEN=$(aws ssm get-parameter --region "$REGION" --name "$TOKEN_PARAM" \
+  --with-decryption --query Parameter.Value --output text)
+
+BODY=$(jq -n --arg name "ec2-$INSTANCE_ID" --argjson labels "$LABELS" \
+  '{name: $name, runner_group_id: 1, labels: $labels}')
+
+JIT_CONFIG=$(curl -fsS -X POST \
+  -H "Authorization: Bearer $GH_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  "https://api.github.com/repos/$REPO/actions/runners/generate-jitconfig" \
+  -d "$BODY" | jq -r .encoded_jit_config)
+unset GH_TOKEN
+
+# A JIT runner is ephemeral: it takes one job and exits.
+sudo -u runner ./run.sh --jitconfig "$JIT_CONFIG"

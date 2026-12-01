@@ -1,0 +1,29 @@
+version: "2"
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - nilerr
+    - noctx
+    - unconvert
+  exclusions:
+    presets:
+      - std-error-handling # unchecked Close() on defer and friends
+    rules:
+      # healthcheck calls 127.0.0.1 on our own PORT, not a user supplied URL
+      - path: cmd/shorty/main.go
+        linters: [gosec]
+        text: "G704"
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/fenixara/shorty

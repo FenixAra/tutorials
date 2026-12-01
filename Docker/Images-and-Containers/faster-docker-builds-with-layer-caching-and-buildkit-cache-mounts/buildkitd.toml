@@ -1,0 +1,3 @@
+# Local test only: the throwaway registry on the w2b4-net network speaks plain HTTP.
+[registry."w2b4-registry:5000"]
+  http = true

@@ -1,0 +1,36 @@
+stages: [test, build, deploy]
+
+test:
+  stage: test
+  image: golang:1.27.4
+  script:
+    - go test -race -count=1 ./...
+
+build:
+  stage: build
+  tags: [build]
+  image:
+    name: moby/buildkit:v0.35.0-rootless
+    entrypoint: [""]
+  variables:
+    BUILDKITD_FLAGS: --oci-worker-no-process-sandbox
+  rules:
+    - if: $CI_COMMIT_REF_PROTECTED == "true"
+  before_script:
+    - mkdir -p ~/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > ~/.docker/config.json
+  script:
+    - buildctl-daemonless.sh build --frontend dockerfile.v0 --local context=. --local dockerfile=.
+        --output type=image,name=$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA,push=true
+
+deploy:
+  stage: deploy
+  tags: [deploy]
+  image:
+    name: amazon/aws-cli:2.41.1
+    entrypoint: [""]
+  environment: production
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"
+  script:
+    - aws sts get-caller-identity

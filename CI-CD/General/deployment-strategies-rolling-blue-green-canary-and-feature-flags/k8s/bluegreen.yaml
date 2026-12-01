@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorty-blue
+spec:
+  replicas: 4
+  selector:
+    matchLabels: { app: shorty, color: blue }
+  template:
+    metadata:
+      labels: { app: shorty, color: blue }
+    spec:
+      containers:
+        - name: shorty
+          image: ghcr.io/fenixara/shorty:8adcc28bc5e3a8d6166e205123f8d5c7d4bc84f6
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /readyz, port: 8080 } }
+          envFrom: [{ secretRef: { name: shorty-env } }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorty-green
+spec:
+  replicas: 4
+  selector:
+    matchLabels: { app: shorty, color: green }
+  template:
+    metadata:
+      labels: { app: shorty, color: green }
+    spec:
+      containers:
+        - name: shorty
+          image: ghcr.io/fenixara/shorty:5f0c1e2d9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d
+          ports: [{ containerPort: 8080 }]
+          readinessProbe: { httpGet: { path: /readyz, port: 8080 } }
+          envFrom: [{ secretRef: { name: shorty-env } }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shorty
+spec:
+  selector: { app: shorty, color: blue }   # flip to green to switch, back to blue to roll back
+  ports:
+    - port: 80
+      targetPort: 8080

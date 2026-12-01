@@ -1,0 +1,10 @@
+githubConfigUrl: "https://github.com/fenixara/shorty"
+githubConfigSecret: arc-github-app
+runnerScaleSetName: shorty-k8s-docker
+scaleSetLabels: [linux, x64, k8s, docker]
+maxRunners: 3
+containerMode:
+  type: "dind"
+controllerServiceAccount:
+  namespace: arc-systems
+  name: arc-gha-rs-controller

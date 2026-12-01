@@ -1,0 +1,4 @@
+bin/
+*.db
+server.log
+server.pid

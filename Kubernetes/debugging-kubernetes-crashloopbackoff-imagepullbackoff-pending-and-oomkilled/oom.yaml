@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shorty-oom
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shorty-oom
+  template:
+    metadata:
+      labels:
+        app: shorty-oom
+    spec:
+      containers:
+        - name: shorty
+          image: shorty:v2
+          env:
+            - name: DATABASE_URL
+              value: postgres://shorty:shorty@postgres.default.svc:5432/shorty?sslmode=disable
+          resources:
+            requests:
+              memory: 6Mi
+            limits:
+              memory: 6Mi

@@ -1,0 +1,5 @@
+self-hosted-runner:
+  labels:
+    - ec2
+    - k8s
+    - shorty-k8s

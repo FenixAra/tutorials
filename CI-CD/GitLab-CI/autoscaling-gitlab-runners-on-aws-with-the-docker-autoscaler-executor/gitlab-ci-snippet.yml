@@ -1,0 +1,14 @@
+default:
+  tags:
+    - shorty-autoscaler
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+
+unit-test:
+  stage: test
+  image: golang:1.27.4
+  script:
+    - go test -race ./...

@@ -1,0 +1,3 @@
+# go.work is ignored at the repo root; this tutorial is about workspaces, so keep it
+!go.work
+!go.work.sum

@@ -1,0 +1,51 @@
+name: integration
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SHORTY_IMAGE: shorty:${{ github.sha }}
+      COMPOSE_PROJECT_NAME: shorty-ci-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Show versions
+        run: |
+          docker version --format 'docker {{.Server.Version}}'
+          docker compose version
+
+      - name: Build the image
+        run: docker compose --env-file ci.env -f compose.yaml -f compose.ci.yaml build
+
+      - name: Start the stack
+        run: docker compose --env-file ci.env -f compose.yaml -f compose.ci.yaml up -d --wait --wait-timeout 120 api
+
+      - name: Run the tests
+        run: docker compose --env-file ci.env -f compose.yaml -f compose.ci.yaml run --rm tests
+
+      - name: Logs on failure
+        if: failure()
+        run: |
+          docker compose --env-file ci.env -f compose.yaml -f compose.ci.yaml ps -a
+          docker compose --env-file ci.env -f compose.yaml -f compose.ci.yaml logs --no-color --timestamps > compose.log
+          tail -n 200 compose.log
+
+      - name: Upload logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compose-logs
+          path: compose.log
+
+      - name: Tear down
+        if: always()
+        run: docker compose --env-file ci.env -f compose.yaml -f compose.ci.yaml --profile '*' down -v

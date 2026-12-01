@@ -1,0 +1,17 @@
+name: hello
+
+on:
+  push:
+
+jobs:
+  say-hello:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print a greeting
+        run: echo "Hello from ${{ github.actor }} on ${{ github.ref_name }}"
+
+      - name: Show the machine
+        run: |
+          uname -a
+          nproc
+          df -h /

@@ -1,0 +1,79 @@
+# values.yaml for the gitlab/gitlab-runner chart 0.94.3 (GitLab Runner 19.5.3)
+gitlabUrl: https://gitlab.com/
+
+# Max jobs this runner manager runs at the same time (one pod per job)
+concurrent: 6
+checkInterval: 3
+
+rbac:
+  create: true
+  # Without rules the chart grants "*" on every core resource in the namespace
+  rules:
+    - resources: ["pods"]
+      verbs: ["create", "delete", "get", "list", "watch"]
+    - resources: ["pods/attach", "pods/exec"]
+      verbs: ["create", "delete", "get", "patch"]
+    - resources: ["pods/log"]
+      verbs: ["get", "list"]
+    - resources: ["secrets"]
+      verbs: ["create", "delete", "get", "update"]
+    - resources: ["serviceaccounts"]
+      verbs: ["get"]
+    - resources: ["services"]
+      verbs: ["create", "get"]
+    - resources: ["events"]
+      verbs: ["list", "watch"]
+
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::111122223333:role/gitlab-runner-cache
+
+runners:
+  # Secret with the keys runner-token (glrt-...) and runner-registration-token ("")
+  secret: gitlab-runner-token
+
+  config: |
+    [[runners]]
+      name = "shorty-k8s"
+      request_concurrency = 2
+      [runners.kubernetes]
+        namespace = "{{ default .Release.Namespace .Values.runners.jobNamespace }}"
+        image = "alpine:3.22"
+        poll_timeout = 600
+
+        # What every job pod gets unless the job asks for more
+        cpu_request = "500m"
+        memory_request = "512Mi"
+        memory_limit = "2Gi"
+        helper_cpu_request = "100m"
+        helper_memory_request = "128Mi"
+        helper_memory_limit = "256Mi"
+        service_cpu_request = "250m"
+        service_memory_request = "256Mi"
+        service_memory_limit = "1Gi"
+
+        # How far a job may raise its own requests with KUBERNETES_* variables
+        cpu_request_overwrite_max_allowed = "2"
+        memory_request_overwrite_max_allowed = "4Gi"
+        memory_limit_overwrite_max_allowed = "4Gi"
+
+        # Job pods run as this service account, with no AWS role and no API rights
+        service_account = "gitlab-job"
+        service_account_overwrite_allowed = "^gitlab-job-deploy$"
+
+      [runners.cache]
+        Type = "s3"
+        Path = "shorty"
+        Shared = true
+        [runners.cache.s3]
+          BucketName = "example-gitlab-runner-cache"
+          BucketLocation = "ap-south-1"
+          AuthenticationType = "iam"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi

@@ -1,0 +1,28 @@
+# Hot reload with Compose watch: docker compose -f compose.yaml -f compose.watch.yaml watch
+services:
+  api:
+    build:
+      context: .
+      target: dev
+    image: shorty:watch
+    # go run writes to the build cache, so the dev container can't be read-only.
+    read_only: false
+    environment:
+      GOFLAGS: -buildvcs=false
+    develop:
+      watch:
+        # Go source: copy it in and restart, "go run" recompiles on start.
+        - action: sync+restart
+          path: ./cmd
+          target: /src/cmd
+        - action: sync+restart
+          path: ./internal
+          target: /src/internal
+        - action: sync+restart
+          path: ./migrations
+          target: /src/migrations
+        # New dependencies: build the image again.
+        - action: rebuild
+          path: go.mod
+        - action: rebuild
+          path: go.sum

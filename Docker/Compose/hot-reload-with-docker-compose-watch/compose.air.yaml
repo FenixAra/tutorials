@@ -1,0 +1,17 @@
+# The old way: bind mount the source and let air rebuild inside the container.
+# docker compose -f compose.yaml -f compose.air.yaml up
+services:
+  api:
+    build:
+      context: .
+      target: air
+    image: shorty:air
+    read_only: false
+    environment:
+      GOFLAGS: -buildvcs=false
+    volumes:
+      - ./:/src
+      - gocache:/root/.cache/go-build
+
+volumes:
+  gocache:

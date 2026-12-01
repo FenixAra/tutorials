@@ -1,0 +1,21 @@
+# Version control and editor junk
+.git
+.idea
+.vscode
+*.swp
+
+# Local build output and test artefacts
+bin/
+dist/
+coverage.out
+*.test
+
+# Things the image never needs
+*.md
+compose.yaml
+seed/
+.github/
+
+# Secrets must never reach the build context
+.env
+.env.*

@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+
+# ---- build stage ----
+FROM golang:1.27.4-alpine AS build
+WORKDIR /src
+
+# Modules: only go.mod and go.sum decide whether this step reruns.
+# The cache mount keeps downloaded modules between builds, even when the layer is rebuilt.
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=bind,source=go.mod,target=go.mod \
+    --mount=type=bind,source=go.sum,target=go.sum \
+    go mod download
+
+ARG VERSION=dev
+# Source is bind-mounted, not copied, and the Go build cache survives between builds,
+# so a one-line change only recompiles the package that changed.
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    --mount=type=bind,target=. \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=${VERSION}" -o /out/shorty ./cmd/shorty
+
+# ---- runtime stage: unchanged from the hardening post ----
+FROM gcr.io/distroless/static-debian13:nonroot
+COPY --from=build /out/shorty /shorty
+USER 65532:65532
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 CMD ["/shorty", "healthcheck"]
+CMD ["/shorty", "serve"]

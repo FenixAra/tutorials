@@ -1,0 +1,116 @@
+name: deploy
+
+on:
+  # After the image workflow has pushed sha-<commit> for a push to main.
+  workflow_run:
+    workflows: [image]
+    types: [completed]
+    branches: [main]
+  # By hand, to roll back or to ship a release tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Image tag to deploy (sha-1a2b3c4 or v1.4.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-south-1
+  CLUSTER: shorty
+  SERVICE: shorty
+  FAMILY: shorty
+  CONTAINER: shorty
+  REPOSITORY: shorty
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://s.example.com
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Pick the image tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tag="${INPUT_TAG:-sha-${HEAD_SHA::7}}"
+          if ! [[ "$tag" =~ ^(sha-[0-9a-f]{7}|v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::not an image tag we deploy: $tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Deploying \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Check the image exists
+        id: image
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+        run: |
+          digest=$(aws ecr describe-images --repository-name "$REPOSITORY" \
+            --image-ids imageTag="$TAG" --query 'imageDetails[0].imageDigest' --output text)
+          echo "digest $digest"
+          echo "uri=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${REPOSITORY}:${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Render task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition-family: ${{ env.FAMILY }}
+          container-name: ${{ env.CONTAINER }}
+          image: ${{ steps.image.outputs.uri }}
+
+      - name: Migrate, then deploy
+        id: deploy
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ env.CLUSTER }}
+          service: ${{ env.SERVICE }}
+          # 1. run "/shorty migrate up" with the NEW image and wait for exit 0
+          run-task: true
+          run-task-launch-type: FARGATE
+          run-task-subnets: ${{ vars.ECS_SUBNETS }}
+          run-task-security-groups: ${{ vars.ECS_TASK_SECURITY_GROUP }}
+          run-task-assign-public-IP: ENABLED
+          run-task-started-by: deploy-migrate
+          run-task-container-overrides: '[{"name": "shorty", "command": ["/shorty", "migrate", "up"]}]'
+          wait-for-task-stopped: true
+          # 2. update the service and wait until it is stable (or rolled back)
+          wait-for-service-stability: true
+          wait-for-minutes: 15
+
+      - name: Show the service
+        if: ${{ !cancelled() }}
+        run: |
+          aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+            --query 'services[0].deployments[].{status:status,rollout:rolloutState,taskDef:taskDefinition,running:runningCount,reason:rolloutStateReason}' \
+            --output table
+
+      - name: Smoke test
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS --max-time 5 https://s.example.com/readyz; then exit 0; fi
+            sleep 5
+          done
+          exit 1

@@ -1,0 +1,90 @@
+#0 building with "w2b4-builder" instance using docker-container driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.18kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.4s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e
+#3 resolve docker.io/docker/dockerfile:1@sha256:4edf897a3ffa55b89f906fc8cc78afdb3f1834cc9c7083565e611a8a7d5fe99e 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for gcr.io/distroless/static-debian13:nonroot
+#4 ...
+
+#5 [internal] load metadata for docker.io/library/golang:1.27.4-alpine
+#5 DONE 0.3s
+
+#4 [internal] load metadata for gcr.io/distroless/static-debian13:nonroot
+#4 DONE 0.5s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 296B done
+#6 DONE 0.0s
+
+#7 importing cache manifest from w2b4-registry:5000/shorty:buildcache
+#7 inferred cache manifest type: application/vnd.oci.image.manifest.v1+json done
+#7 DONE 0.0s
+
+#8 [stage-1 1/2] FROM gcr.io/distroless/static-debian13:nonroot@sha256:aafe993665bf6200db38a02c11a9351e782a84b6a45e7f33b6695638c88e3931
+#8 resolve gcr.io/distroless/static-debian13:nonroot@sha256:aafe993665bf6200db38a02c11a9351e782a84b6a45e7f33b6695638c88e3931 0.0s done
+#8 DONE 0.0s
+
+#9 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280
+#9 resolve docker.io/library/golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 0.0s done
+#9 DONE 0.0s
+
+#10 [internal] load build context
+#10 transferring context: 4.88kB done
+#10 DONE 0.0s
+
+#11 [build 2/4] WORKDIR /src
+#11 CACHED
+
+#12 [build 3/4] RUN --mount=type=cache,target=/go/pkg/mod     --mount=type=bind,source=go.mod,target=go.mod     --mount=type=bind,source=go.sum,target=go.sum     go mod download
+#12 CACHED
+
+#12 [build 3/4] RUN --mount=type=cache,target=/go/pkg/mod     --mount=type=bind,source=go.mod,target=go.mod     --mount=type=bind,source=go.sum,target=go.sum     go mod download
+#12 sha256:c1d0bbe2b76024dc17b408161ec36ff5bf760227482a43f93ada74d6d8401b25 92B / 92B done
+#12 sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 32B / 32B done
+#12 sha256:95e500308fdf898cccf641c337251b86bc9082d9abfbf8b47ec62bf152821871 698B / 698B done
+#12 sha256:88f192243dce60a28e71b2ed4556796becc04ac0fcecf40bb78c892ac8759378 126B / 126B 0.0s done
+#12 sha256:18d92df4fb64ea56316fbb09560bd83827420fc0f097dba20099a7ef723b8c14 246.93kB / 246.93kB 0.0s done
+#12 sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9 4.19MB / 4.19MB 0.0s done
+#12 extracting sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9
+#12 sha256:2570c62d304fb94a946f8e736b532b0adcafee91acb6c9c2d10806ac87bb96bd 67.78MB / 67.78MB 0.1s done
+#12 extracting sha256:b90627b8f4292fd3cb63f0f27f0b11c37f04ba88ef3b78d4948ea0ace18c85e9 0.1s done
+#12 extracting sha256:18d92df4fb64ea56316fbb09560bd83827420fc0f097dba20099a7ef723b8c14 0.0s done
+#12 extracting sha256:2570c62d304fb94a946f8e736b532b0adcafee91acb6c9c2d10806ac87bb96bd
+#12 extracting sha256:2570c62d304fb94a946f8e736b532b0adcafee91acb6c9c2d10806ac87bb96bd 1.0s done
+#12 DONE 1.2s
+
+#12 [build 3/4] RUN --mount=type=cache,target=/go/pkg/mod     --mount=type=bind,source=go.mod,target=go.mod     --mount=type=bind,source=go.sum,target=go.sum     go mod download
+#12 extracting sha256:88f192243dce60a28e71b2ed4556796becc04ac0fcecf40bb78c892ac8759378 0.0s done
+#12 extracting sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 0.0s done
+#12 extracting sha256:c1d0bbe2b76024dc17b408161ec36ff5bf760227482a43f93ada74d6d8401b25 0.0s done
+#12 extracting sha256:95e500308fdf898cccf641c337251b86bc9082d9abfbf8b47ec62bf152821871 0.0s done
+#12 DONE 1.3s
+
+#13 [build 4/4] RUN --mount=type=cache,target=/go/pkg/mod     --mount=type=cache,target=/root/.cache/go-build     --mount=type=bind,target=.     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=dev" -o /out/shorty ./cmd/shorty
+#13 0.059 go: downloading github.com/jackc/pgx/v5 v5.13.0
+#13 0.060 go: downloading github.com/pressly/goose/v3 v3.30.1
+#13 0.086 go: downloading github.com/redis/go-redis/v9 v9.23.0
+#13 0.420 go: downloading github.com/sethvargo/go-retry v0.5.0
+#13 0.420 go: downloading go.uber.org/multierr v1.11.0
+#13 0.427 go: downloading github.com/mfridman/interpolate v0.2.0
+#13 0.428 go: downloading golang.org/x/sync v0.25.0
+#13 0.462 go: downloading golang.org/x/text v0.44.0
+#13 0.462 go: downloading github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761
+#13 0.463 go: downloading github.com/jackc/puddle/v2 v2.2.3
+#13 0.463 go: downloading github.com/jackc/pgpassfile v1.0.0
+#13 0.609 go: downloading golang.org/x/sys v0.50.0
+#13 0.609 go: downloading github.com/cespare/xxhash/v2 v2.3.0
+#13 0.609 go: downloading go.uber.org/atomic v1.12.0
+#13 DONE 10.0s
+
+#14 [stage-1 2/2] COPY --from=build /out/shorty /shorty
+#14 CACHED
+WARNING: No output specified with docker-container driver. Build result will only remain in the build cache. To push result image into registry use --push or to load image into docker use --load

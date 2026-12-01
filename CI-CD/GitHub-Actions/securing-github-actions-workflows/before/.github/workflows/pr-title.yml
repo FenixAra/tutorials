@@ -1,0 +1,23 @@
+name: pr-title
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check the title
+        run: |
+          echo "Checking: ${{ github.event.pull_request.title }}"
+          if ! echo "${{ github.event.pull_request.title }}" | grep -Eq '^(feat|fix|chore|docs)(\(.+\))?: '; then
+            echo "Title must look like 'fix: something'"
+            exit 1
+          fi
+      - run: go run ./scripts/label-pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

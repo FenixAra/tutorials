@@ -1,0 +1,50 @@
+# Runner per trust level. Each [[runners]] block below should live on its OWN host
+# (or its own autoscaled VMs): runners on one host share that host's Docker daemon.
+# Protected / tags / run untagged are set when you create the runner in GitLab (UI or
+# POST /user/runners), not here. Tokens are placeholders.
+concurrent = 4
+
+# Level 1: any branch, merge requests, forks. No secrets, nothing privileged.
+# GitLab side: not protected, run untagged jobs = yes.
+[[runners]]
+  name = "general"
+  url = "https://gitlab.com/"
+  token = "glrt-GENERAL_PLACEHOLDER"
+  executor = "docker"
+  [runners.docker]
+    image = "alpine:3.24"
+    privileged = false
+    volumes = ["/cache"]
+    pull_policy = ["always"]
+    allowed_pull_policies = ["always"]
+    security_opt = ["no-new-privileges:true"]
+
+# Level 2: protected branches and tags only, builds and pushes images.
+# GitLab side: protected, tags = build, run untagged jobs = no.
+[[runners]]
+  name = "protected-build"
+  url = "https://gitlab.com/"
+  token = "glrt-BUILD_PLACEHOLDER"
+  executor = "docker"
+  [runners.docker]
+    image = "alpine:3.24"
+    privileged = false
+    security_opt = ["seccomp:unconfined"]
+    allowed_images = ["moby/buildkit:*-rootless", "golang:*", "alpine:*"]
+    volumes = ["/cache"]
+    pull_policy = ["always"]
+
+# Level 3: deploys. Protected, tags = deploy, run untagged jobs = no.
+# The only runner whose jobs may assume the deploy role in AWS.
+[[runners]]
+  name = "protected-deploy"
+  url = "https://gitlab.com/"
+  token = "glrt-DEPLOY_PLACEHOLDER"
+  executor = "docker"
+  [runners.docker]
+    image = "amazon/aws-cli:2.41.1"
+    privileged = false
+    allowed_images = ["amazon/aws-cli:*"]
+    volumes = ["/cache"]
+    pull_policy = ["always"]
+    security_opt = ["no-new-privileges:true"]

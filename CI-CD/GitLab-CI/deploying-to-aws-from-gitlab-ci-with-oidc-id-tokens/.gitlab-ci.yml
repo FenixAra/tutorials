@@ -1,0 +1,49 @@
+stages: [test, deploy]
+
+variables:
+  AWS_REGION: ap-south-1
+  AWS_ROLE_ARN: arn:aws:iam::111122223333:role/gitlab-shorty-deploy
+  ECR_REGISTRY: 111122223333.dkr.ecr.ap-south-1.amazonaws.com
+
+# Shared bits for any job that talks to AWS. The AWS CLI and SDKs pick up
+# AWS_ROLE_ARN + AWS_WEB_IDENTITY_TOKEN_FILE and call AssumeRoleWithWebIdentity themselves.
+.aws-oidc:
+  id_tokens:
+    AWS_OIDC_TOKEN:
+      aud: sts.amazonaws.com
+  variables:
+    AWS_WEB_IDENTITY_TOKEN_FILE: /tmp/aws-web-identity-token
+    AWS_ROLE_SESSION_NAME: gitlab-$CI_PROJECT_ID-$CI_JOB_ID
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+whoami:
+  extends: .aws-oidc
+  stage: test
+  image:
+    name: amazon/aws-cli:2.41.1
+    entrypoint: [""]
+  script:
+    - printf '%s' "$AWS_OIDC_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - aws sts get-caller-identity
+
+deploy:
+  extends: .aws-oidc
+  stage: deploy
+  image: docker:29.10.0-cli
+  services:
+    - docker:29.10.0-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+    IMAGE: $ECR_REGISTRY/shorty:$CI_COMMIT_SHORT_SHA
+  environment: production
+  before_script:
+    - apk add --no-cache aws-cli
+    - printf '%s' "$AWS_OIDC_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+    - aws ecr get-login-password | docker login -u AWS --password-stdin "$ECR_REGISTRY"
+  script:
+    - docker build --build-arg VERSION=$CI_COMMIT_SHORT_SHA -t "$IMAGE" .
+    - docker push "$IMAGE"
+    - docker tag "$IMAGE" "$ECR_REGISTRY/shorty:main"
+    - docker push "$ECR_REGISTRY/shorty:main"
+    - aws ecs update-service --cluster shorty --service shorty-api --force-new-deployment --query 'service.deployments[0].id'

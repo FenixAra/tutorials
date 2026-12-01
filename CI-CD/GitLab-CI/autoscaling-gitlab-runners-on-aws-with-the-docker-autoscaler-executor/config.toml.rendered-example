@@ -1,0 +1,32 @@
+concurrent = 10
+check_interval = 0
+shutdown_timeout = 0
+
+[[runners]]
+  name = "shorty-autoscaler"
+  url = "https://gitlab.com"
+  token = "glrt-REPLACE_ME"
+  executor = "docker-autoscaler"
+  request_concurrency = 4
+  [runners.docker]
+    image = "alpine:3.22"
+  [runners.autoscaler]
+    plugin = "aws:1"
+    capacity_per_instance = 1
+    max_use_count = 1
+    max_instances = 10
+    instance_ready_command = "cloud-init status --wait"
+    [runners.autoscaler.plugin_config]
+      name = "gitlab-runner-shorty-workers"
+      region = "ap-south-1"
+    [runners.autoscaler.connector_config]
+      username = "ec2-user"
+      use_external_addr = false
+    [[runners.autoscaler.policy]]
+      idle_count = 0
+      idle_time = "10m"
+    [[runners.autoscaler.policy]]
+      periods = ["* 9-19 * * MON-FRI"]
+      timezone = "Asia/Kolkata"
+      idle_count = 2
+      idle_time = "20m"

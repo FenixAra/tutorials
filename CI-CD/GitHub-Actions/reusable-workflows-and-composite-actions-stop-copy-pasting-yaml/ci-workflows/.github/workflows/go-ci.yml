@@ -1,0 +1,99 @@
+name: go-ci
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Folder that holds go.mod
+        type: string
+        default: .
+      go-version:
+        description: Go version for tests and build ("stable", "1.27.x", or empty for go.mod)
+        type: string
+        default: stable
+      race:
+        description: Run tests with the race detector
+        type: boolean
+        default: true
+      binary:
+        description: Package to build, e.g. ./cmd/shorty. Empty skips the build.
+        type: string
+        default: ""
+    secrets:
+      SLACK_WEBHOOK_URL:
+        required: false
+    outputs:
+      version:
+        description: Version string of the build (date + short SHA)
+        value: ${{ jobs.build.outputs.version }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: fenixara/ci-workflows/.github/actions/setup-go-project@v1
+        with:
+          go-version: ${{ inputs.go-version }}
+          working-directory: ${{ inputs.working-directory }}
+          tools: golang.org/x/vuln/cmd/govulncheck@v1.10.0
+
+      - run: go vet ./...
+
+      - name: Test
+        env:
+          RACE: ${{ inputs.race && '-race' || '' }}
+        run: go test -count=1 $RACE ./...
+
+      - run: govulncheck ./...
+
+  build:
+    needs: test
+    if: ${{ inputs.binary != '' }}
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: fenixara/ci-workflows/.github/actions/setup-go-project@v1
+        with:
+          go-version: ${{ inputs.go-version }}
+          working-directory: ${{ inputs.working-directory }}
+
+      - id: meta
+        run: echo "version=$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+          BINARY: ${{ inputs.binary }}
+        run: go build -trimpath -ldflags "-s -w" -o bin/app "$BINARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ github.event.repository.name }}-${{ steps.meta.outputs.version }}
+          path: ${{ inputs.working-directory }}/bin/app
+          retention-days: 7
+
+      - name: Notify
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          TEXT: "${{ github.repository }} ${{ steps.meta.outputs.version }} built"
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "no webhook, skipping"
+            exit 0
+          fi
+          jq -n --arg text "$TEXT" '{text: $text}' |
+            curl -fsS -X POST -H 'Content-Type: application/json' -d @- "$SLACK_WEBHOOK_URL"

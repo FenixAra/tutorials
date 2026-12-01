@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+
+# Docker from the Amazon Linux 2023 repo
+dnf install -y docker
+systemctl enable --now docker
+
+# GitLab Runner from the official package repo
+curl -fsSL "https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.rpm.sh" -o /tmp/script.rpm.sh
+bash /tmp/script.rpm.sh
+dnf install -y gitlab-runner
+
+# The glrt- token lives in SSM Parameter Store, never in Terraform state or user data
+TOKEN=$(aws ssm get-parameter --region "${region}" --name "${token_parameter}" \
+  --with-decryption --query Parameter.Value --output text)
+
+gitlab-runner register \
+  --non-interactive \
+  --url "https://gitlab.com" \
+  --token "$TOKEN" \
+  --name "shorty-ec2-docker" \
+  --executor "docker" \
+  --docker-image "alpine:3.22" \
+  --docker-pull-policy "if-not-present" \
+  --request-concurrency 2
+
+# A bit more than the default of 1 job at a time
+sed -i 's/^concurrent = .*/concurrent = 2/' /etc/gitlab-runner/config.toml
+systemctl restart gitlab-runner

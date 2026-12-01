@@ -1,0 +1,55 @@
+# shorty CI on GitLab: lint and test on every MR and branch, image on main.
+stages: [test, build]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+variables:
+  # Keep Go's caches inside the project dir, GitLab can only cache paths under it.
+  GOPATH: $CI_PROJECT_DIR/.go
+  GOCACHE: $CI_PROJECT_DIR/.cache/go-build
+
+default:
+  image: golang:1.27.4
+  cache:
+    key:
+      files: [go.sum]
+    paths: [.go/pkg/mod/, .cache/go-build/]
+
+lint:
+  stage: test
+  script:
+    - go vet ./...
+    - test -z "$(gofmt -l $(go list -f '{{.Dir}}' ./...))"
+
+test:
+  stage: test
+  services:
+    - name: postgres:18-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: shorty
+    POSTGRES_PASSWORD: shorty
+    POSTGRES_DB: shorty
+    SHORTY_TEST_DATABASE_URL: postgres://shorty:shorty@postgres:5432/shorty?sslmode=disable
+  script:
+    - go test -race -count=1 ./...
+
+build-image:
+  stage: build
+  image: docker:29.10.0-cli
+  services:
+    - docker:29.10.0-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  cache: []
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - docker build --build-arg VERSION=$CI_COMMIT_SHORT_SHA -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
